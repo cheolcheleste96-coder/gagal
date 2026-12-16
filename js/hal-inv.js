@@ -27,7 +27,10 @@
       '<td data-l="Tahun">' + esc(b.tahun) + '</td><td data-l="Jumlah" class="num">' + b.jumlah + (b.pindahan ? '<small class="sub">+' + b.pindahan + ' pindahan</small>' : '') + '</td>' +
       '<td data-l="Harga" class="num">' + U.rp(b.harga) + '</td><td data-l="Keadaan">' + UI.bdKeadaan(b.keadaan) + '</td><td data-l="Status">' + UI.bdStatus(b.status) + '</td>' +
       '<td data-l="Ruangan" class="nw">' + esc(UI.namaRuang(b.ruangId)) + lok + '</td>' +
-      '<td class="ak"><button type="button" class="ib kecil" data-detail="' + esc(b.id) + '" aria-label="Detail ' + esc(b.nama) + '">' + ik('kanan') + '</button></td></tr>';
+      (Sesi.admin() ? '<td class="ak ak3"><div class="ak-btn"><button type="button" class="ib kecil" data-ubah-brg="' + esc(b.id) + '" title="Ubah" aria-label="Ubah ' + esc(b.nama) + '">' + ik('pensil') + '</button>' +
+        '<button type="button" class="ib kecil hapus" data-hapus-brg="' + esc(b.id) + '" title="Hapus" aria-label="Hapus ' + esc(b.nama) + '">' + ik('sampah') + '</button>' +
+        '<button type="button" class="ib kecil" data-detail="' + esc(b.id) + '" title="Detail" aria-label="Detail ' + esc(b.nama) + '">' + ik('kanan') + '</button></div></td></tr>'
+      : '<td class="ak"><button type="button" class="ib kecil" data-detail="' + esc(b.id) + '" aria-label="Detail ' + esc(b.nama) + '">' + ik('kanan') + '</button></td></tr>');
   }
 
   function isiTabel(el, items) {
@@ -42,7 +45,7 @@
       items.length ? '<button type="button" class="btn" data-reset>Hapus filter</button>' : (Sesi.admin() ? '<button type="button" class="btn pri" data-tambah>' + ik('plus') + ' Tambah barang</button>' : ''));
     else {
       var semua = UI.potong(list, s.hal, PER).every(function (b) { return s.pilih[b.id]; });
-      h += '<div class="tw"><table class="t tumpuk"><thead><tr><th class="cb"><input type="checkbox" data-pilih-hal' + (semua ? ' checked' : '') + ' aria-label="Pilih semua di halaman ini"></th>' +
+      h += '<div class="tw"><table class="t tumpuk' + (Sesi.admin() ? ' rapat' : '') + '"><thead><tr><th class="cb"><input type="checkbox" data-pilih-hal' + (semua ? ' checked' : '') + ' aria-label="Pilih semua di halaman ini"></th>' +
         UI.th('Barang', 'nama', s) + UI.th('No. Seri / Kode', 'noSeri', s) + UI.th('Tahun', 'tahun', s) + UI.th('Jumlah', 'jumlah', s, 'num') +
         UI.th('Harga', 'harga', s, 'num') + UI.th('Keadaan', 'keadaan', s) + UI.th('Status', 'status', s) + UI.th('Ruangan', 'ruangId', s) + '<th class="ak"></th></tr></thead><tbody>' +
         UI.potong(list, s.hal, PER).map(function (b) { return baris(b, s); }).join('') + '</tbody></table></div>' + UI.pager(list.length, s.hal, PER);
@@ -62,9 +65,12 @@
     muat: function () { return [['inv.list', {}]]; },
     render: function (ctx) {
       var s = st();
-      if (ctx.q.q != null) { s.cari = ctx.q.q; s.hal = 1; }
-      if (ctx.q.kat != null) { s.kat = ctx.q.kat; s.hal = 1; }
-      if (ctx.q.label) { s.label = 'belum'; s.hal = 1; }
+      if (!ctx.diam) {
+        if (ctx.q.q != null) { s.cari = ctx.q.q; s.hal = 1; }
+        if (ctx.q.kat != null) { s.kat = ctx.q.kat; s.hal = 1; }
+        if (ctx.q.label) { s.label = 'belum'; s.hal = 1; }
+      }
+      Shell.tandaiSub();
       return Q('inv.list', {}).then(function (d) {
         if (ctx.basi()) return;
         var items = d.items, admin = Sesi.admin(), lihatRuang = admin || items.some(function (b) { return b.ruangId !== Sesi.me.ruangId; });
@@ -93,7 +99,7 @@
           if (t.matches('input[data-pilih]')) { e.stopPropagation(); var id = t.getAttribute('data-pilih'); if (t.checked) s.pilih[id] = 1; else delete s.pilih[id]; gambar(); return; }
           if (t.matches('input[data-pilih-hal]')) { UI.potong(list, s.hal, PER).forEach(function (b) { if (t.checked) s.pilih[b.id] = 1; else delete s.pilih[b.id]; }); gambar(); return; }
           if (t.matches('input')) return;
-          if (t.hasAttribute('data-kat')) { s.kat = t.getAttribute('data-kat'); s.hal = 1; ctx.el.querySelectorAll('[data-kat]').forEach(function (p) { p.classList.toggle('on', p === t); p.setAttribute('aria-selected', p === t); }); gambar(); }
+          if (t.hasAttribute('data-kat')) { s.kat = t.getAttribute('data-kat'); s.hal = 1; ctx.el.querySelectorAll('[data-kat]').forEach(function (p) { p.classList.toggle('on', p === t); p.setAttribute('aria-selected', p === t); }); gambar(); Shell.tandaiSub(); }
           else if (t.hasAttribute('data-urut')) { var u = t.getAttribute('data-urut'); s.arah = s.urut === u && s.arah === 'naik' ? 'turun' : 'naik'; s.urut = u; gambar(); }
           else if (t.hasAttribute('data-hal')) { s.hal = +t.getAttribute('data-hal'); gambar(); ctx.el.querySelector('#invTabel').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
           else if (t.hasAttribute('data-tambah')) Aksi.formBarang();
@@ -103,6 +109,8 @@
           else if (t.hasAttribute('data-batal-pilih')) { s.pilih = {}; gambar(); }
           else if (t.hasAttribute('data-label-pilih')) Aksi.label(items.filter(function (b) { return s.pilih[b.id]; }));
           else if (t.hasAttribute('data-label-semua')) Aksi.label(list.filter(function (b) { return b.status !== 'Dikembalikan'; }));
+          else if (t.hasAttribute('data-ubah-brg')) Aksi.formBarang(t.getAttribute('data-ubah-brg'));
+          else if (t.hasAttribute('data-hapus-brg')) Aksi.hapusBarang(items.filter(function (b) { return b.id === t.getAttribute('data-hapus-brg'); })[0]);
           else if (t.hasAttribute('data-detail')) Aksi.detailBarang(t.getAttribute('data-detail'));
           else if (t.matches('tr[data-id]')) Aksi.detailBarang(t.getAttribute('data-id'));
         });
@@ -156,6 +164,17 @@
         else if (t.hasAttribute('data-tutup')) d.tutup();
       };
   }
+
+  /* ---------- Hapus barang (Admin): disembunyikan dari semua daftar, riwayat tetap tersimpan ---------- */
+  Aksi.hapusBarang = function (b) {
+    if (!b) return;
+    UI.konfirmasi({ judul: 'Hapus ' + b.nama + '?', bahaya: true, ya: 'Hapus barang',
+      pesan: 'No. Seri <b>' + esc(b.noSeri) + '</b> · ' + esc(UI.namaRuang(b.ruangId)) + '.<br><br>Barang hilang dari Inventory, KIR, rekap, dashboard, dan catatan penggunaan. Riwayat pemakaian, peminjaman, kerusakan, dan kalibrasi yang lama tetap tersimpan. No. Seri ini dapat dipakai lagi.' })
+      .then(function (ya) {
+        if (!ya) return;
+        return Aksi.tulis('inv.hapus', { id: b.id }).then(function () { delete st().pilih[b.id]; UI.toast(b.nama + ' dihapus dari inventaris.'); }, function (er) { UI.toast(er.message, 'er', 7000); });
+      });
+  };
 
   /* ---------- Formulir barang (Admin) ---------- */
   Aksi.formBarang = function (id) {
@@ -237,7 +256,9 @@
             list.map(function (x) {
               return '<tr><td class="utama-sel">' + UI.nama(x.noSurat, x.fileNama, 'mail') + '</td><td data-l="Tanggal" class="nw">' + U.tgl(x.tanggal) + '</td><td data-l="Perihal">' + esc(x.perihal) + '</td>' +
                 '<td data-l="Barang">' + (x.barang.length ? x.barang.slice(0, 3).map(function (b) { return '<a href="#/inv?id=' + esc(b.id) + '" class="tautan" style="display:block">' + esc(b.nama) + ' <span class="mu">· ' + esc(b.noSeri) + '</span></a>'; }).join('') + (x.barang.length > 3 ? '<span class="mu">+' + (x.barang.length - 3) + ' lainnya</span>' : '') : '<span class="mu">Belum dikaitkan</span>') + '</td>' +
-                '<td class="ak"><button type="button" class="btn sm" data-berkas="' + esc(x.fileId) + '" data-judul="' + esc(x.noSurat) + '">' + ik('mata') + ' Lihat</button></td></tr>';
+                '<td class="ak' + (Sesi.admin() ? ' ak3' : '') + '"><div class="ak-btn"><button type="button" class="btn sm" data-berkas="' + esc(x.fileId) + '" data-judul="' + esc(x.noSurat) + '">' + ik('mata') + ' Lihat</button>' +
+                (Sesi.admin() ? '<button type="button" class="ib kecil" data-ubah-surat="' + esc(x.id) + '" title="Ubah" aria-label="Ubah surat ' + esc(x.noSurat) + '">' + ik('pensil') + '</button>' +
+                  '<button type="button" class="ib kecil hapus" data-hapus-surat="' + esc(x.id) + '" title="Hapus" aria-label="Hapus surat ' + esc(x.noSurat) + '">' + ik('sampah') + '</button>' : '') + '</div></td></tr>';
             }).join('') + '</tbody></table></div>' : UI.kosong('mail', 'Belum ada surat', Sesi.admin() ? 'Unggah surat dari manajemen setiap ada barang baru.' : 'Surat untuk barang ruangan Anda akan tampil di sini.');
         };
         ctx.el.innerHTML = '<div class="ph"><div><h1>Surat Manajemen</h1><p>Surat dari manajemen untuk barang baru (pengadaan, hibah, mutasi). ' + d.surat.length + ' surat.</p></div><div class="aksi">' +
@@ -248,26 +269,43 @@
         ctx.on('click', 'button', function (e, t) {
           if (t.hasAttribute('data-berkas')) Aksi.lihatBerkas(t.getAttribute('data-berkas'), 'Surat ' + t.getAttribute('data-judul'));
           else if (t.hasAttribute('data-unggah')) Aksi.formSurat();
+          else if (t.hasAttribute('data-ubah-surat')) Aksi.formSurat(d.surat.filter(function (x) { return x.id === t.getAttribute('data-ubah-surat'); })[0]);
+          else if (t.hasAttribute('data-hapus-surat')) Aksi.hapusSurat(d.surat.filter(function (x) { return x.id === t.getAttribute('data-hapus-surat'); })[0]);
         });
       });
     }
   });
-  Aksi.formSurat = function () {
-    var d = UI.dialog({ judul: 'Unggah surat manajemen', sub: 'Surat dapat dikaitkan ke barang saat menambah atau mengubah barang.', ukuran: 'kecil', tengah: true,
-      isi: '<form id="fSurat" class="fg">' + UI.f('noSurat', 'Nomor surat', UI.inp('noSurat', '', { maxlength: 120 }), { penuh: true, wajib: true }) +
-        UI.f('tanggal', 'Tanggal surat', UI.inp('tanggal', U.iso(), { type: 'date', max: U.iso() }), { penuh: true, wajib: true }) +
-        UI.f('perihal', 'Perihal', UI.inp('perihal', '', { maxlength: 300 }), { penuh: true, wajib: true }) +
-        UI.f('fileId', '', UI.berkas('berkas', 'Pilih berkas surat'), { penuh: true }) + '</form>',
-      kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn pri" data-simpan>' + ik('unggah') + ' Unggah</button>' });
+  /* Unggah surat baru, atau ubah surat (x) — berkas hanya diganti bila dipilih berkas baru */
+  Aksi.formSurat = function (x) {
+    var ubah = !!x; x = x || { noSurat: '', tanggal: U.iso(), perihal: '' };
+    var d = UI.dialog({ judul: ubah ? 'Ubah surat manajemen' : 'Unggah surat manajemen', sub: ubah ? 'Berkas saat ini: ' + esc(x.fileNama || '–') : 'Surat dapat dikaitkan ke barang saat menambah atau mengubah barang.', ukuran: 'kecil', tengah: true,
+      isi: '<form id="fSurat" class="fg">' + UI.f('noSurat', 'Nomor surat', UI.inp('noSurat', x.noSurat, { maxlength: 120 }), { penuh: true, wajib: true }) +
+        UI.f('tanggal', 'Tanggal surat', UI.inp('tanggal', x.tanggal, { type: 'date', max: U.iso() }), { penuh: true, wajib: true }) +
+        UI.f('perihal', 'Perihal', UI.inp('perihal', x.perihal, { maxlength: 300 }), { penuh: true, wajib: true }) +
+        UI.f('fileId', ubah ? 'Ganti berkas (opsional)' : '', UI.berkas('berkas', ubah ? 'Pilih berkas pengganti' : 'Pilih berkas surat'), { penuh: true, bantu: ubah ? 'Kosongkan bila berkas tidak diganti. Berkas lama dipindah ke Sampah Google Drive.' : '' }) + '</form>',
+      kaki: '<button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn pri" data-simpan>' + ik(ubah ? 'cek' : 'unggah') + (ubah ? ' Simpan' : ' Unggah') + '</button>' });
     d.q('[data-simpan]').onclick = function (e) {
       var f = d.q('#fSurat');
       UI.proses(e.currentTarget, function () {
         var v = UI.baca(f);
-        if (!v.berkas) return Promise.reject(new ApiError('VALIDATION', 'Pilih berkas surat.', { fileId: 'Pilih berkas PDF atau foto surat.' }));
+        if (!v.berkas && !ubah) return Promise.reject(new ApiError('VALIDATION', 'Pilih berkas surat.', { fileId: 'Pilih berkas PDF atau foto surat.' }));
         return Aksi.unggah(v.berkas, 'surat').then(function (u) {
-          return Aksi.tulis('surat.simpan', { noSurat: v.noSurat, tanggal: v.tanggal, perihal: v.perihal, fileId: u.fileId, fileNama: u.nama, mime: u.mime });
-        }).then(function () { d.tutup(); UI.toast('Surat tersimpan.'); });
+          var p = { noSurat: v.noSurat, tanggal: v.tanggal, perihal: v.perihal };
+          if (ubah) p.id = x.id;
+          if (u) { p.fileId = u.fileId; p.fileNama = u.nama; p.mime = u.mime; }
+          return Aksi.tulis('surat.simpan', p);
+        }).then(function () { d.tutup(); UI.toast(ubah ? 'Perubahan surat disimpan.' : 'Surat tersimpan.'); });
       }, f);
     };
+  };
+  Aksi.hapusSurat = function (x) {
+    if (!x) return;
+    var n = x.barang.length;
+    UI.konfirmasi({ judul: 'Hapus surat ' + x.noSurat + '?', bahaya: true, ya: 'Hapus surat',
+      pesan: esc(x.perihal) + ' · ' + U.tgl(x.tanggal) + '.<br><br>' + (n ? '<b>' + n + ' barang</b> yang memakai surat ini akan dilepas dari surat (barangnya tidak terhapus). ' : '') + 'Berkas surat dipindah ke Sampah Google Drive dan masih dapat dipulihkan dari sana selama 30 hari.' })
+      .then(function (ya) {
+        if (!ya) return;
+        return Aksi.tulis('surat.hapus', { id: x.id }).then(function () { UI.toast('Surat ' + x.noSurat + ' dihapus.'); }, function (er) { UI.toast(er.message, 'er'); });
+      });
   };
 })(window);

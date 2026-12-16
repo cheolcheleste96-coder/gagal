@@ -12,6 +12,7 @@
     muat: function () { return MUAT[st().tab] || []; },
     render: function (ctx) {
       var s = st(); if (ctx.param && TAB.some(function (t) { return t[0] === ctx.param; })) s.tab = ctx.param;
+      Shell.tandaiSub();
       var kepala = '<div class="ph"><div><h1>Pengaturan</h1><p>Hanya Admin (PJ Alat). Rahasia seperti token WhatsApp tersimpan di Script Properties, bukan di spreadsheet.</p></div></div>' +
         '<div class="bar"><div class="pills" role="tablist">' + TAB.map(function (t) { return '<a class="pill' + (s.tab === t[0] ? ' on' : '') + '" role="tab" aria-selected="' + (s.tab === t[0]) + '" href="#/set/' + t[0] + '" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none">' + ik(t[2]) + t[1] + '</a>'; }).join('') + '</div></div>';
       return Promise.resolve(TABF[s.tab](ctx)).then(function (isi) { if (ctx.basi()) return; ctx.el.insertAdjacentHTML('afterbegin', kepala); return isi; });
@@ -21,7 +22,7 @@
   function kartu(judul, sub, isi, aksi) { return '<section class="kartu" style="margin-bottom:20px"><div class="kartu-h"><div><h3>' + esc(judul) + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (aksi || '') + '</div>' + isi + '</section>'; }
   function tampilSandi(judul, nik, sandi) {
     var d = UI.dialog({ judul: judul, tengah: true, ukuran: 'kecil', tetap: true,
-      isi: '<p style="margin-top:0">Berikan password sementara ini kepada pengguna NIK <b>' + esc(nik) + '</b>. Pengguna wajib menggantinya saat pertama masuk.</p><div class="rahasia" id="sandiTmp">' + esc(sandi) + '</div>' +
+      isi: '<p style="margin-top:0">Berikan password sementara ini kepada pengguna dengan nomor induk <b>' + esc(nik) + '</b>. Pengguna wajib menggantinya saat pertama masuk.</p><div class="rahasia" id="sandiTmp">' + esc(sandi) + '</div>' +
         '<div class="banner wa" style="margin:14px 0 0">' + ik('alert') + '<span>Password hanya tampil sekali. Bila hilang, gunakan Reset password.</span></div>',
       kaki: '<button type="button" class="btn" data-salin>' + ik('salin') + ' Salin</button><button type="button" class="btn pri" data-tutup>Sudah saya catat</button>' });
     d.q('[data-salin]').onclick = function () { U.salin(sandi).then(function (ok) { UI.toast(ok ? 'Password tersalin.' : 'Salin manual: pilih teks lalu Ctrl+C.', ok ? 'ok' : 'wa'); }); };
@@ -64,13 +65,13 @@
       var s = HST.ambil('setUser', { cari: '', peran: '' });
       return Q('user.list', {}).then(function (u) {
         var all = u.pengguna;
-        ctx.el.innerHTML = '<div class="bar"><div class="ctl"><label class="cari">' + ik('search') + '<input class="inp" id="usCari" type="search" placeholder="Nama atau NIK…" value="' + esc(s.cari) + '"></label>' +
+        ctx.el.innerHTML = '<div class="bar"><div class="ctl"><label class="cari">' + ik('search') + '<input class="inp" id="usCari" type="search" placeholder="Nama atau nomor induk…" value="' + esc(s.cari) + '"></label>' +
           '<select class="inp" id="usPeran">' + UI.opsi([['', 'Semua peran'], 'Admin', 'Kepala Ruangan', 'Perawat'], s.peran) + '</select></div><button type="button" class="btn pri" data-baru>' + ik('plus') + ' Tambah pengguna</button></div><section class="kartu" id="usTabel"></section>';
         var gambar = function () {
           var q = s.cari.toLowerCase(), list = all.filter(function (x) { return (!s.peran || x.peran === s.peran) && (!q || (x.nama + ' ' + x.nik).toLowerCase().indexOf(q) >= 0); });
           ctx.el.querySelector('#usTabel').innerHTML = list.length ? '<div class="tw"><table class="t tumpuk"><thead><tr><th>Pengguna</th><th>Peran</th><th>Ruangan</th><th>WhatsApp</th><th>Status</th><th>Login terakhir</th><th class="ak"></th></tr></thead><tbody>' + list.map(function (x) {
             var stt = !x.aktif ? UI.bd('Nonaktif', 'ne') : x.terkunci ? UI.bd('Terkunci', 'er', true) : x.wajibGanti ? UI.bd('Wajib ganti password', 'wa') : UI.bd('Aktif', 'ok', true);
-            return '<tr><td class="utama-sel"><div class="brg"><span class="av">' + esc(x.ini || '?') + '</span><div><b>' + esc(x.nama) + '</b><small>NIK ' + esc(x.nik) + '</small></div></div></td>' +
+            return '<tr><td class="utama-sel"><div class="brg"><span class="av">' + esc(x.ini || '?') + '</span><div><b>' + esc(x.nama) + '</b><small>No. induk ' + esc(x.nik) + '</small></div></div></td>' +
               '<td data-l="Peran">' + esc(x.peran) + '</td><td data-l="Ruangan">' + esc(x.ruangNama) + '</td><td data-l="WhatsApp">' + esc(x.wa || '–') + '</td><td data-l="Status">' + stt + '</td>' +
               '<td data-l="Login terakhir" class="nw">' + (x.loginTerakhir ? U.waktu(x.loginTerakhir) : '<span class="mu">Belum pernah</span>') + '</td>' +
               '<td class="ak" style="width:auto;white-space:nowrap"><button type="button" class="btn sm" data-ubah="' + esc(x.nik) + '">Ubah</button> ' +
@@ -80,8 +81,8 @@
         gambar();
         var form = function (x) {
           var baru = !x; x = x || { peran: 'Perawat', aktif: true, ruangId: (Sesi.boot.ruangan.filter(function (r) { return r.aktif; })[0] || {}).id };
-          var d = UI.dialog({ judul: baru ? 'Tambah pengguna' : 'Ubah pengguna', sub: baru ? 'Password sementara dibuat otomatis dan wajib diganti saat masuk pertama.' : 'NIK ' + esc(x.nik), ukuran: 'kecil', tengah: true, tetap: true,
-            isi: '<form id="fUser" class="fg">' + UI.f('nik', 'NIK (16 digit)', UI.inp('nik', x.nik, { inputmode: 'numeric', maxlength: 16, pattern: '\\d{16}', readonly: !baru, autocomplete: 'off' }), { penuh: true, wajib: true }) +
+          var d = UI.dialog({ judul: baru ? 'Tambah pengguna' : 'Ubah pengguna', sub: baru ? 'Password sementara dibuat otomatis dan wajib diganti saat masuk pertama.' : 'No. induk ' + esc(x.nik), ukuran: 'kecil', tengah: true, tetap: true,
+            isi: '<form id="fUser" class="fg">' + UI.f('nik', 'Nomor induk karyawan', UI.inp('nik', x.nik, { maxlength: 30, autocapitalize: 'characters', spellcheck: 'false', readonly: !baru, autocomplete: 'off', placeholder: 'mis. RSUD01234' }), { penuh: true, wajib: true, bantu: baru ? 'Minimal 5 huruf/angka atau gabungannya, tanpa spasi. Dipakai untuk masuk.' : '' }) +
               UI.f('nama', 'Nama lengkap', UI.inp('nama', x.nama, { maxlength: 120, placeholder: 'mis. Ns. Andi Pratama' }), { penuh: true, wajib: true }) +
               UI.f('peran', 'Peran', UI.seg('peran', ['Admin', 'Kepala Ruangan', 'Perawat'], x.peran), { penuh: true, wajib: true }) +
               UI.f('ruangId', 'Ruangan', UI.sel('ruangId', UI.opsiRuang(false), x.ruangId), { penuh: true, wajib: true, sembunyi: x.peran === 'Admin' }) +
@@ -264,11 +265,11 @@
       var s = HST.ambil('setAudit', { cari: '' });
       ctx.el.innerHTML = '<section class="kartu">' + UI.rangkaTabel(6) + '</section>';
       return T('audit.list', {}).then(function (a) {
-        ctx.el.innerHTML = '<div class="bar"><div class="ctl"><label class="cari">' + ik('search') + '<input class="inp" id="auCari" type="search" placeholder="Aksi, NIK, detail…" value="' + esc(s.cari) + '"></label></div><span class="mu">200 kejadian terakhir</span></div><section class="kartu" id="auTabel"></section>';
+        ctx.el.innerHTML = '<div class="bar"><div class="ctl"><label class="cari">' + ik('search') + '<input class="inp" id="auCari" type="search" placeholder="Aksi, nomor induk, detail…" value="' + esc(s.cari) + '"></label></div><span class="mu">200 kejadian terakhir</span></div><section class="kartu" id="auTabel"></section>';
         var gambar = function () {
           var q = s.cari.toLowerCase(), list = a.log.filter(function (x) { return !q || (x.aksi + ' ' + x.nik + ' ' + x.detail).toLowerCase().indexOf(q) >= 0; });
-          ctx.el.querySelector('#auTabel').innerHTML = list.length ? '<div class="tw"><table class="t tumpuk"><thead><tr><th>Waktu</th><th>NIK</th><th>Aksi</th><th>Detail</th><th>Hasil</th></tr></thead><tbody>' + list.map(function (x) {
-            return '<tr><td class="utama-sel nw"><b>' + U.waktu(x.waktu) + '</b></td><td data-l="NIK">' + esc(x.nik) + '</td><td data-l="Aksi"><code>' + esc(x.aksi) + '</code></td><td data-l="Detail" style="max-width:420px;word-break:break-word">' + esc(String(x.detail).slice(0, 220)) + '</td><td data-l="Hasil">' + UI.bd(x.hasil, x.hasil === 'ok' ? 'ok' : 'er') + '</td></tr>'; }).join('') + '</tbody></table></div>' : UI.kosong('tameng', 'Tidak ada catatan', '');
+          ctx.el.querySelector('#auTabel').innerHTML = list.length ? '<div class="tw"><table class="t tumpuk"><thead><tr><th>Waktu</th><th>No. induk</th><th>Aksi</th><th>Detail</th><th>Hasil</th></tr></thead><tbody>' + list.map(function (x) {
+            return '<tr><td class="utama-sel nw"><b>' + U.waktu(x.waktu) + '</b></td><td data-l="No. induk">' + esc(x.nik) + '</td><td data-l="Aksi"><code>' + esc(x.aksi) + '</code></td><td data-l="Detail" style="max-width:420px;word-break:break-word">' + esc(String(x.detail).slice(0, 220)) + '</td><td data-l="Hasil">' + UI.bd(x.hasil, x.hasil === 'ok' ? 'ok' : 'er') + '</td></tr>'; }).join('') + '</tbody></table></div>' : UI.kosong('tameng', 'Tidak ada catatan', '');
         };
         gambar();
         ctx.on('input', '#auCari', U.debounce(function (e, t) { s.cari = t.value; gambar(); }, 140));

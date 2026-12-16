@@ -1,4 +1,4 @@
-/* Halaman masuk (NIK + password), wajib ganti password sementara, verifikasi dokumen publik */
+/* Halaman masuk (nomor induk karyawan + password), wajib ganti password sementara, verifikasi dokumen publik */
 (function (W) {
   'use strict';
   var esc = U.esc, ik = W.ik;
@@ -23,13 +23,13 @@
       document.title = 'Masuk · Inventaris Rawat Inap';
       var nik = U.bacaLokal('inv_nik', ''), r = Masuk.tujuan ? Router.urai(Masuk.tujuan) : null;
       document.getElementById('app').innerHTML = '<main class="layar"><form class="kartu-masuk" id="fMasuk" novalidate>' + merek() +
-        '<div><h1>Masuk</h1><p class="mu" style="margin:6px 0 0">Gunakan NIK dan password dari Admin (PJ Alat).</p></div>' +
+        '<div><h1>Masuk</h1><p class="mu" style="margin:6px 0 0">Gunakan nomor induk karyawan dan password dari Admin (PJ Alat).</p></div>' +
         (API.siap() ? '' : '<div class="banner er" style="margin:0">' + ik('alert') + '<span>Alamat server belum diisi. Isi <code>GAS_API_URL</code> di <code>js/config.js</code> dengan URL Web App yang berakhiran <code>/exec</code>.</span></div>') +
         (r && r.id === 'alat' ? '<div class="banner pe" style="margin:0">' + ik('qr') + '<span>Masuk dulu untuk mencatat pemakaian alat yang Anda pindai.</span></div>' : '') +
-        UI.f('nik', 'NIK', UI.inp('nik', nik, { inputmode: 'numeric', autocomplete: 'username', maxlength: 16, placeholder: '16 digit NIK', autofocus: !nik }), { wajib: true }) +
+        UI.f('nik', 'Nomor Induk Karyawan', UI.inp('nik', nik, { autocomplete: 'username', autocapitalize: 'characters', spellcheck: 'false', maxlength: 30, placeholder: 'Minimal 5 huruf/angka', autofocus: !nik }), { wajib: true }) +
         UI.f('password', 'Password', '<div style="position:relative">' + UI.inp('password', '', { type: 'password', autocomplete: 'current-password', autofocus: !!nik, style: 'padding-right:46px' }) +
           '<button type="button" class="ib kecil" data-lihat aria-label="Tampilkan password" style="position:absolute;right:4px;top:4px">' + ik('mata') + '</button></div>', { wajib: true }) +
-        '<label class="cek"><input type="checkbox" name="ingat"' + (nik || !U.bacaLokal('inv_nik_set', false) ? ' checked' : '') + '> Ingat NIK di perangkat ini</label>' +
+        '<label class="cek"><input type="checkbox" name="ingat"' + (nik || !U.bacaLokal('inv_nik_set', false) ? ' checked' : '') + '> Ingat nomor induk di perangkat ini</label>' +
         '<button type="submit" class="btn pri lg penuh">Masuk</button>' +
         '<p class="bantuan">Lupa password? Hubungi Admin (PJ Alat) untuk reset.<br><a href="#/v">Verifikasi keaslian dokumen</a></p></form></main>';
       var f = document.getElementById('fMasuk'), fokus = f.querySelector('[autofocus]'); if (fokus) fokus.focus();
@@ -37,15 +37,15 @@
         var p = f.querySelector('[name=password]'), lihat = p.type === 'password'; p.type = lihat ? 'text' : 'password';
         e.currentTarget.innerHTML = ik(lihat ? 'mataTutup' : 'mata'); e.currentTarget.setAttribute('aria-label', lihat ? 'Sembunyikan password' : 'Tampilkan password');
       });
-      f.querySelector('[name=nik]').addEventListener('input', function (e) { if (!/^d/i.test(e.target.value)) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16); });
+      f.querySelector('[name=nik]').addEventListener('input', function (e) { var v = e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 30); if (v !== e.target.value) e.target.value = v; });
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         var btn = f.querySelector('[type=submit]');
         UI.proses(btn, function () {
-          var v = UI.baca(f), n = v.nik.toLowerCase() === 'darurat' ? 'darurat' : v.nik, fl = {};
-          if (n !== 'darurat' && !/^\d{16}$/.test(n)) fl.nik = 'NIK harus 16 digit angka.';
+          var v = UI.baca(f), n = v.nik.toLowerCase() === 'darurat' ? 'darurat' : v.nik.toUpperCase(), fl = {};
+          if (n !== 'darurat' && !/^[A-Z0-9]{5,30}$/.test(n)) fl.nik = 'Minimal 5 huruf/angka, tanpa spasi atau tanda baca.';
           if (!v.password) fl.password = 'Password wajib diisi.';
-          if (Object.keys(fl).length) return Promise.reject(new ApiError('VALIDATION', 'Periksa NIK dan password.', fl));
+          if (Object.keys(fl).length) return Promise.reject(new ApiError('VALIDATION', 'Periksa nomor induk karyawan dan password.', fl));
           Data.hapusSemua();
           var awal = dataAwal(n, Masuk.tujuan);
           return T('auth.login', { nik: n, password: v.password, appUrl: location.origin + location.pathname }, { lengkap: true, sesudah: [['auth.boot', {}]].concat(awal) }).then(function (res) {

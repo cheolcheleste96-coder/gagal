@@ -78,7 +78,7 @@
     var me = Sesi.me, gelap = document.documentElement.getAttribute('data-theme') === 'dark';
     var d = UI.dialog({
       judul: 'Profil saya', sub: esc(me.peran) + ' · ' + esc(me.ruangNama), ukuran: 'sedang',
-      isi: '<div class="dkepala"><span class="av" style="width:52px;height:52px;font-size:17px">' + esc(me.ini) + '</span><div><h3>' + esc(me.nama) + '</h3><span class="mu">NIK ' + esc(me.darurat ? 'darurat' : String(me.nik).replace(/^(\d{4})\d{8}(\d{4})$/, '$1••••••••$2')) + '</span></div></div>' +
+      isi: '<div class="dkepala"><span class="av" style="width:52px;height:52px;font-size:17px">' + esc(me.ini) + '</span><div><h3>' + esc(me.nama) + '</h3><span class="mu">No. induk ' + esc(me.darurat ? 'darurat' : String(me.nik).replace(/^(\d{4})\d{8}(\d{4})$/, '$1••••••••$2')) + '</span></div></div>' +
         '<div class="kartu" style="margin-bottom:16px"><div class="kartu-b ctl" style="justify-content:space-between">' + UI.sw('gelap', gelap, 'Tema gelap') + '<span class="mu" style="font-size:13px">Versi ' + esc(Sesi.boot.versi) + ' · server ' + (API.lastMs || 0) + ' ms</span></div></div>' +
         '<h3 class="sek">Ganti password</h3><form id="fSandi" autocomplete="on">' + Aksi.formSandi() + '</form>',
       kaki: '<button type="button" class="btn" data-tutup>Tutup</button><button type="button" class="btn pri" data-simpan>Simpan password</button>'
@@ -90,7 +90,7 @@
   };
 
   Aksi.keluar = function () {
-    UI.konfirmasi({ judul: 'Keluar dari aplikasi?', pesan: 'Anda perlu memasukkan NIK dan password lagi untuk masuk.', ya: 'Keluar' }).then(function (ya) {
+    UI.konfirmasi({ judul: 'Keluar dari aplikasi?', pesan: 'Anda perlu memasukkan nomor induk karyawan dan password lagi untuk masuk.', ya: 'Keluar' }).then(function (ya) {
       if (!ya) return;
       T('auth.keluar', {}, { diam: true, tanpaSegar: true }).catch(function () { });
       setTimeout(function () { UI.tutupSemua(); Sesi.hapus(); location.hash = '#/masuk'; }, 60);

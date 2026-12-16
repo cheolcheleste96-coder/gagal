@@ -60,7 +60,10 @@
     judul: 'Rekap & Laporan', peran: ['Admin', 'Kepala Ruangan'],
     muat: function () { return [['rekap.data', payloadR()]]; },
     render: function (ctx) {
-      var s = stR(), p = payloadR(), thnKini = new Date().getFullYear();
+      var s = stR();
+      if (!ctx.diam && ctx.q.jenis && JENIS.some(function (j) { return j[0] === ctx.q.jenis; })) s.jenis = ctx.q.jenis;   // dari sub menu
+      Shell.tandaiSub();
+      var p = payloadR(), thnKini = new Date().getFullYear();
       return Q('rekap.data', p).then(function (d) {
         if (ctx.basi()) return;
         var tahun = []; for (var y = thnKini; y >= thnKini - 5; y--) tahun.push(y);

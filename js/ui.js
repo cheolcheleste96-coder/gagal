@@ -251,13 +251,43 @@
     Shell.gambarMenu(); Shell.ikonTema(); Shell.jam(); Shell.pasangEvent(); Shell.jadwalPoll();
   };
 
+  /* Sub menu yang tampil sebagai dropdown di menu samping: [nilai, label] */
+  var SUB = {
+    inv: [['', 'Semua barang'], ['Medis', 'Medis'], ['Non Medis', 'Non medis']],
+    rekap: [['inv', 'Inventaris'], ['use', 'Pemakaian barang'], ['rusak', 'Kerusakan'], ['pinjam', 'Peminjaman']],
+    set: [['ruangan', 'Ruangan'], ['pengguna', 'Pengguna'], ['instansi', 'Instansi & laporan'], ['sif', 'Sif & label'], ['notif', 'Notifikasi'], ['templet', 'Templet dokumen'], ['impor', 'Impor data'], ['audit', 'Log audit']]
+  };
+  function hrefSub(k, v) { return k === 'inv' ? '#/inv?kat=' + encodeURIComponent(v) : k === 'rekap' ? '#/rekap?jenis=' + v : '#/set/' + v; }
+  /* Sub menu aktif dibaca dari keadaan halaman (filter yang sedang dipakai) */
+  function subAktif(k) {
+    var s = HST.s[k] || {};
+    return k === 'inv' ? (s.kat || '') : k === 'rekap' ? (s.jenis || 'inv') : (s.tab || 'ruangan');
+  }
+  Shell._buka = {};
+  Shell.tandaiSub = function () {
+    var kini = Router.kini && Router.kini.id;
+    document.querySelectorAll('#nav .nav-sub a').forEach(function (a) {
+      var g = a.getAttribute('data-g'), on = g === kini && a.getAttribute('data-v') === subAktif(g);
+      a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  };
+  Shell.bukaGrup = function (k, buka) {
+    var g = document.querySelector('#nav .nav-g[data-g="' + k + '"]'); if (!g) return;
+    Shell._buka[k] = buka; g.classList.toggle('buka', buka); g.querySelector('.nav-a').setAttribute('aria-expanded', buka ? 'true' : 'false');
+  };
+
   Shell.gambarMenu = function () {
     var b = Sesi.boot; if (!b || !Shell.ada()) return;
-    var h = '<div class="nav-h">Menu utama</div>', grup = '';
+    var h = '<div class="nav-h">Menu utama</div>', grup = '', kini = Router.kini && Router.kini.id;
     b.menu.forEach(function (m) {
       if (m.grup && m.grup !== grup) { grup = m.grup; h += '<div class="nav-h">' + (m.grup === 'Alat' ? 'Sistem' : esc(m.grup)) + '</div>'; }
-      var n = m.badge ? (b.badge || {})[m.badge] : 0;
-      h += '<a href="#/' + m.k + '" data-k="' + m.k + '" title="' + esc(m.t) + '">' + ik(m.i) + '<span>' + esc(m.t) + '</span>' + (n ? '<b class="nb">' + n + '</b>' : '') + '</a>';
+      var n = m.badge ? (b.badge || {})[m.badge] : 0, nb = n ? '<b class="nb">' + n + '</b>' : '';
+      if (SUB[m.k]) {
+        var buka = Shell._buka[m.k] != null ? Shell._buka[m.k] : kini === m.k;
+        h += '<div class="nav-g' + (buka ? ' buka' : '') + '" data-g="' + m.k + '"><button type="button" class="nav-a" data-k="' + m.k + '" title="' + esc(m.t) + '" aria-expanded="' + (buka ? 'true' : 'false') + '" aria-controls="sub-' + m.k + '">' +
+          ik(m.i) + '<span>' + esc(m.t) + '</span>' + nb + ik('bawah', 'chev') + '</button><div class="nav-sub" id="sub-' + m.k + '">' +
+          SUB[m.k].map(function (x) { return '<a href="' + hrefSub(m.k, x[0]) + '" data-g="' + m.k + '" data-v="' + esc(x[0]) + '">' + esc(x[1]) + '</a>'; }).join('') + '</div></div>';
+      } else h += '<a href="#/' + m.k + '" data-k="' + m.k + '" title="' + esc(m.t) + '">' + ik(m.i) + '<span>' + esc(m.t) + '</span>' + nb + '</a>';
     });
     document.getElementById('nav').innerHTML = h;
     var me = b.me, s = b.setelan || {};
@@ -274,7 +304,9 @@
 
   Shell.aktifkan = function (id, def) {
     if (!Shell.ada()) return;
-    document.querySelectorAll('#nav a').forEach(function (a) { var on = a.getAttribute('data-k') === id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.querySelectorAll('#nav [data-k]').forEach(function (a) { var on = a.getAttribute('data-k') === id; a.classList.toggle('on', on); if (on && a.tagName === 'A') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (SUB[id] && !Shell._buka[id]) Shell.bukaGrup(id, true);     // grup halaman yang dibuka ikut terbuka
+    Shell.tandaiSub();
     document.getElementById('judulHp').textContent = def.judul || '';
     document.title = (def.judul ? def.judul + ' · ' : '') + 'Inventaris Rawat Inap';
     document.getElementById('shell').classList.remove('laci');
@@ -340,6 +372,13 @@
     shell.addEventListener('click', function (e) {
       var t = e.target.closest('button, a, [data-ref]'); if (!t) return;
       var id = t.id;
+      if (t.classList.contains('nav-a')) {
+        var k = t.getAttribute('data-k');
+        if (shell.classList.contains('ciut') && W.innerWidth >= 1024) Router.ke('#/' + k);     // menu diciutkan: langsung ke halaman
+        else Shell.bukaGrup(k, !t.parentNode.classList.contains('buka'));
+        return;
+      }
+      if (t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('nav-sub')) { e.preventDefault(); Router.ke(t.getAttribute('href')); return; }
       if (id === 'tbMenu') shell.classList.add('laci');
       else if (id === 'tbTutupMenu') shell.classList.remove('laci');
       else if (id === 'tbCiut') { shell.classList.toggle('ciut'); U.simpanLokal('inv_ciut', shell.classList.contains('ciut')); }
@@ -354,11 +393,16 @@
     document.getElementById('tirai').addEventListener('click', function () { shell.classList.remove('laci'); });
     var cm = document.getElementById('cariMenu');
     cm.addEventListener('input', function () {
-      var q = cm.value.toLowerCase();
-      document.querySelectorAll('#nav a').forEach(function (a) { a.hidden = q && a.textContent.toLowerCase().indexOf(q) < 0; });
+      var q = cm.value.toLowerCase(), cocok = function (el) { return el.textContent.toLowerCase().indexOf(q) >= 0; };
+      document.querySelectorAll('#nav > a').forEach(function (a) { a.hidden = q && !cocok(a); });
+      document.querySelectorAll('#nav .nav-g').forEach(function (g) {
+        var induk = cocok(g.querySelector('.nav-a')), ada = false;
+        g.querySelectorAll('.nav-sub a').forEach(function (a) { var ok = !q || induk || cocok(a); a.hidden = !ok; if (ok) ada = true; });
+        g.hidden = !!q && !ada; g.classList.toggle('cari', !!q && ada);
+      });
       document.querySelectorAll('#nav .nav-h').forEach(function (h) { h.hidden = !!q; });
     });
-    cm.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var a = document.querySelector('#nav a:not([hidden])'); if (a) { location.hash = a.getAttribute('href'); cm.value = ''; cm.dispatchEvent(new Event('input')); cm.blur(); } } });
+    cm.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var a = Array.prototype.filter.call(document.querySelectorAll('#nav a'), function (x) { return !x.hidden && x.offsetParent; })[0]; if (a) { cm.value = ''; cm.dispatchEvent(new Event('input')); cm.blur(); Router.ke(a.getAttribute('href')); } } });
     var cg = document.getElementById('cariG');
     cg.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var v = cg.value.trim(); HST.ambil('inv', {}).cari = v; HST.ambil('inv').hal = 1; Router.ke('#/inv' + (v ? '?q=' + encodeURIComponent(v) : '')); cg.blur(); } });
   };
