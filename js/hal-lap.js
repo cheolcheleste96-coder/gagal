@@ -67,9 +67,10 @@
       return Q('rekap.data', p).then(function (d) {
         if (ctx.basi()) return;
         var tahun = []; for (var y = thnKini; y >= thnKini - 5; y--) tahun.push(y);
-        var h = '<div class="ph"><div><h1>Rekap & Laporan</h1><p>Laporan berbentuk tabel untuk atasan · ' + esc(d.periode) + ' · ' + esc(d.lingkup) + '</p></div><div class="aksi">' +
+        var subJudul = (JENIS.filter(function (j) { return j[0] === s.jenis; })[0] || JENIS[0])[1];
+        var h = '<div class="ph"><div><h1>Rekap & Laporan <span class="h1-sub">/ ' + esc(subJudul) + '</span></h1><p>Laporan berbentuk tabel untuk atasan · ' + esc(d.periode) + ' · ' + esc(d.lingkup) + '</p></div><div class="aksi">' +
           '<button type="button" class="btn" data-csv>' + ik('unduh') + ' CSV</button>' + Aksi.tombolCetak('rekap') + '</div></div>' +
-          '<div class="bar"><div class="pills">' + JENIS.map(function (j) { return '<button type="button" class="pill' + (s.jenis === j[0] ? ' on' : '') + '" data-jenis="' + j[0] + '">' + j[1] + '</button>'; }).join('') + '</div>' +
+          '<div class="bar">' +
           '<div class="ctl"><div class="seg"><button type="button" data-mode="bulan" class="' + (s.mode === 'bulan' ? 'on' : '') + '">Bulanan</button><button type="button" data-mode="tahun" class="' + (s.mode === 'tahun' ? 'on' : '') + '">Tahunan</button></div>' +
           (s.mode === 'bulan' ? '<select class="inp" id="rkBulan" aria-label="Bulan">' + UI.opsi(U.BLN.map(function (b, i) { return [i + 1, b]; }), s.bulan) + '</select>' : '') +
           '<select class="inp" id="rkTahun" aria-label="Tahun" style="min-width:110px">' + UI.opsi(tahun, s.tahun) + '</select>' +
@@ -82,8 +83,7 @@
           (d.total ? '<tfoot><tr>' + d.total.map(function (v, i) { var k = d.kolom[i]; return '<td' + (k.n ? ' class="num"' : '') + (i ? ' data-l="' + esc(k.t) + '"' : '') + '>' + (v === '' ? '' : sel(k, v)) + '</td>'; }).join('') + '</tr></tfoot>' : '') + '</table></div>';
         ctx.el.innerHTML = h + '</section>';
         ctx.on('click', 'button', function (e, t) {
-          if (t.hasAttribute('data-jenis')) { s.jenis = t.getAttribute('data-jenis'); Router.muatUlang(); }
-          else if (t.hasAttribute('data-mode')) { s.mode = t.getAttribute('data-mode'); Router.muatUlang(); }
+          if (t.hasAttribute('data-mode')) { s.mode = t.getAttribute('data-mode'); Router.muatUlang(); }
           else if (t.hasAttribute('data-csv')) U.unduhTeks(d.judul.replace(/\s+/g, '') + '_' + d.periode.replace(/\s+/g, '-') + '.csv', 'text/csv;charset=utf-8',
             U.csv([[d.judul + ' · ' + d.periode + ' · ' + d.lingkup], d.kolom.map(function (k) { return k.t; })].concat(d.baris).concat(d.total ? [d.total] : [])));
         });

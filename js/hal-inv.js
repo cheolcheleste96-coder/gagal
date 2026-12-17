@@ -74,14 +74,13 @@
       return Q('inv.list', {}).then(function (d) {
         if (ctx.basi()) return;
         var items = d.items, admin = Sesi.admin(), lihatRuang = admin || items.some(function (b) { return b.ruangId !== Sesi.me.ruangId; });
-        var h = '<div class="ph"><div><h1>Inventory Barang</h1><p id="invRingkas"></p></div><div class="aksi">' +
+        var subJudul = s.kat === 'Medis' ? 'Medis' : s.kat === 'Non Medis' ? 'Non medis' : 'Semua barang';
+        var h = '<div class="ph"><div><h1>Inventory Barang <span class="h1-sub">/ ' + subJudul + '</span></h1><p id="invRingkas"></p></div><div class="aksi">' +
           '<button type="button" class="btn" data-csv>' + ik('unduh') + ' Ekspor CSV</button>' +
           (admin || Sesi.karu() ? '<button type="button" class="btn" data-label-semua>' + ik('qr') + ' Cetak label</button>' : '') +
           (admin ? '<button type="button" class="btn pri" data-tambah>' + ik('plus') + ' Tambah barang</button>' : '') + '</div></div>';
         if (s.label === 'belum') h += '<div class="banner pe">' + ik('qr') + '<span>Menampilkan barang yang <b>belum pernah dicetak labelnya</b>.</span><button type="button" class="btn sm" data-semua-label>Tampilkan semua</button></div>';
-        h += '<div class="bar"><div class="pills" role="tablist">' + [['', 'Semua'], ['Medis', 'Medis'], ['Non Medis', 'Non medis']].map(function (p) {
-          return '<button type="button" class="pill' + (s.kat === p[0] ? ' on' : '') + '" data-kat="' + p[0] + '" role="tab" aria-selected="' + (s.kat === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div>' +
-          '<div class="ctl"><label class="cari">' + ik('search') + '<input class="inp" id="invCari" type="search" placeholder="Nama, No. Seri, No. Kode…" value="' + esc(s.cari) + '" aria-label="Cari barang"></label>' +
+        h += '<div class="bar"><div class="ctl"><label class="cari">' + ik('search') + '<input class="inp" id="invCari" type="search" placeholder="Nama, No. Seri, No. Kode…" value="' + esc(s.cari) + '" aria-label="Cari barang"></label>' +
           (lihatRuang ? '<select class="inp" id="invRuang" aria-label="Ruangan">' + UI.opsi(UI.opsiRuang(true, 'Semua ruangan'), s.ruang) + '</select>' : '') +
           '<select class="inp" id="invKeadaan" aria-label="Keadaan">' + UI.opsi([['', 'Semua keadaan']].concat(LABEL_KEADAAN), s.keadaan) + '</select>' +
           '<select class="inp" id="invStatus" aria-label="Status">' + UI.opsi([['', 'Masih di ruangan'], ['Aktif', 'Aktif'], ['Dipinjam', 'Dipinjam'], ['Dalam Perbaikan', 'Dalam perbaikan'], ['Tidak Dapat Digunakan', 'Tidak dapat digunakan'], ['Dikembalikan', 'Dikembalikan ke manajemen'], ['semua', 'Semua status']], s.status) + '</select></div></div>' +
@@ -99,8 +98,7 @@
           if (t.matches('input[data-pilih]')) { e.stopPropagation(); var id = t.getAttribute('data-pilih'); if (t.checked) s.pilih[id] = 1; else delete s.pilih[id]; gambar(); return; }
           if (t.matches('input[data-pilih-hal]')) { UI.potong(list, s.hal, PER).forEach(function (b) { if (t.checked) s.pilih[b.id] = 1; else delete s.pilih[b.id]; }); gambar(); return; }
           if (t.matches('input')) return;
-          if (t.hasAttribute('data-kat')) { s.kat = t.getAttribute('data-kat'); s.hal = 1; ctx.el.querySelectorAll('[data-kat]').forEach(function (p) { p.classList.toggle('on', p === t); p.setAttribute('aria-selected', p === t); }); gambar(); Shell.tandaiSub(); }
-          else if (t.hasAttribute('data-urut')) { var u = t.getAttribute('data-urut'); s.arah = s.urut === u && s.arah === 'naik' ? 'turun' : 'naik'; s.urut = u; gambar(); }
+          if (t.hasAttribute('data-urut')) { var u = t.getAttribute('data-urut'); s.arah = s.urut === u && s.arah === 'naik' ? 'turun' : 'naik'; s.urut = u; gambar(); }
           else if (t.hasAttribute('data-hal')) { s.hal = +t.getAttribute('data-hal'); gambar(); ctx.el.querySelector('#invTabel').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
           else if (t.hasAttribute('data-tambah')) Aksi.formBarang();
           else if (t.hasAttribute('data-csv')) csv(list);
@@ -167,12 +165,12 @@
 
   /* ---------- Hapus barang (Admin): disembunyikan dari semua daftar, riwayat tetap tersimpan ---------- */
   Aksi.hapusBarang = function (b) {
-    if (!b) return;
+    if (!b || !Aksi.backendBaru()) return;
     UI.konfirmasi({ judul: 'Hapus ' + b.nama + '?', bahaya: true, ya: 'Hapus barang',
       pesan: 'No. Seri <b>' + esc(b.noSeri) + '</b> · ' + esc(UI.namaRuang(b.ruangId)) + '.<br><br>Barang hilang dari Inventory, KIR, rekap, dashboard, dan catatan penggunaan. Riwayat pemakaian, peminjaman, kerusakan, dan kalibrasi yang lama tetap tersimpan. No. Seri ini dapat dipakai lagi.' })
       .then(function (ya) {
         if (!ya) return;
-        return Aksi.tulis('inv.hapus', { id: b.id }).then(function () { delete st().pilih[b.id]; UI.toast(b.nama + ' dihapus dari inventaris.'); }, function (er) { UI.toast(er.message, 'er', 7000); });
+        return Aksi.tulis('inv.hapus', { id: b.id }).then(function () { delete st().pilih[b.id]; UI.toast(b.nama + ' dihapus dari inventaris.'); }, function (er) { UI.toast(Aksi.pesanGalat(er), 'er', 9000); });
       });
   };
 
@@ -277,6 +275,7 @@
   });
   /* Unggah surat baru, atau ubah surat (x) — berkas hanya diganti bila dipilih berkas baru */
   Aksi.formSurat = function (x) {
+    if (x && !Aksi.backendBaru()) return;
     var ubah = !!x; x = x || { noSurat: '', tanggal: U.iso(), perihal: '' };
     var d = UI.dialog({ judul: ubah ? 'Ubah surat manajemen' : 'Unggah surat manajemen', sub: ubah ? 'Berkas saat ini: ' + esc(x.fileNama || '–') : 'Surat dapat dikaitkan ke barang saat menambah atau mengubah barang.', ukuran: 'kecil', tengah: true,
       isi: '<form id="fSurat" class="fg">' + UI.f('noSurat', 'Nomor surat', UI.inp('noSurat', x.noSurat, { maxlength: 120 }), { penuh: true, wajib: true }) +
@@ -299,13 +298,13 @@
     };
   };
   Aksi.hapusSurat = function (x) {
-    if (!x) return;
+    if (!x || !Aksi.backendBaru()) return;
     var n = x.barang.length;
     UI.konfirmasi({ judul: 'Hapus surat ' + x.noSurat + '?', bahaya: true, ya: 'Hapus surat',
       pesan: esc(x.perihal) + ' · ' + U.tgl(x.tanggal) + '.<br><br>' + (n ? '<b>' + n + ' barang</b> yang memakai surat ini akan dilepas dari surat (barangnya tidak terhapus). ' : '') + 'Berkas surat dipindah ke Sampah Google Drive dan masih dapat dipulihkan dari sana selama 30 hari.' })
       .then(function (ya) {
         if (!ya) return;
-        return Aksi.tulis('surat.hapus', { id: x.id }).then(function () { UI.toast('Surat ' + x.noSurat + ' dihapus.'); }, function (er) { UI.toast(er.message, 'er'); });
+        return Aksi.tulis('surat.hapus', { id: x.id }).then(function () { UI.toast('Surat ' + x.noSurat + ' dihapus.'); }, function (er) { UI.toast(Aksi.pesanGalat(er), 'er', 9000); });
       });
   };
 })(window);

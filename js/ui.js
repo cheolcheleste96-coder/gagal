@@ -263,7 +263,7 @@
     var s = HST.s[k] || {};
     return k === 'inv' ? (s.kat || '') : k === 'rekap' ? (s.jenis || 'inv') : (s.tab || 'ruangan');
   }
-  Shell._buka = {};
+  Shell._buka = U.bacaLokal('inv_menu_buka', {}) || {};      // keadaan buka/tutup tiap dropdown, diingat di perangkat ini
   Shell.tandaiSub = function () {
     var kini = Router.kini && Router.kini.id;
     document.querySelectorAll('#nav .nav-sub a').forEach(function (a) {
@@ -271,9 +271,12 @@
       a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   };
-  Shell.bukaGrup = function (k, buka) {
+  /* Buka/tutup dropdown. Memakai atribut hidden sehingga tetap berfungsi walau berkas CSS di browser masih versi lama. */
+  Shell.bukaGrup = function (k, buka, simpan) {
     var g = document.querySelector('#nav .nav-g[data-g="' + k + '"]'); if (!g) return;
     Shell._buka[k] = buka; g.classList.toggle('buka', buka); g.querySelector('.nav-a').setAttribute('aria-expanded', buka ? 'true' : 'false');
+    g.querySelector('.nav-sub').hidden = !buka;
+    if (simpan) U.simpanLokal('inv_menu_buka', Shell._buka);
   };
 
   Shell.gambarMenu = function () {
@@ -283,9 +286,9 @@
       if (m.grup && m.grup !== grup) { grup = m.grup; h += '<div class="nav-h">' + (m.grup === 'Alat' ? 'Sistem' : esc(m.grup)) + '</div>'; }
       var n = m.badge ? (b.badge || {})[m.badge] : 0, nb = n ? '<b class="nb">' + n + '</b>' : '';
       if (SUB[m.k]) {
-        var buka = Shell._buka[m.k] != null ? Shell._buka[m.k] : kini === m.k;
+        var buka = Shell._buka[m.k] != null ? !!Shell._buka[m.k] : kini === m.k;
         h += '<div class="nav-g' + (buka ? ' buka' : '') + '" data-g="' + m.k + '"><button type="button" class="nav-a" data-k="' + m.k + '" title="' + esc(m.t) + '" aria-expanded="' + (buka ? 'true' : 'false') + '" aria-controls="sub-' + m.k + '">' +
-          ik(m.i) + '<span>' + esc(m.t) + '</span>' + nb + ik('bawah', 'chev') + '</button><div class="nav-sub" id="sub-' + m.k + '">' +
+          ik(m.i) + '<span>' + esc(m.t) + '</span>' + nb + ik('bawah', 'chev') + '</button><div class="nav-sub" id="sub-' + m.k + '"' + (buka ? '' : ' hidden') + '>' +
           SUB[m.k].map(function (x) { return '<a href="' + hrefSub(m.k, x[0]) + '" data-g="' + m.k + '" data-v="' + esc(x[0]) + '">' + esc(x[1]) + '</a>'; }).join('') + '</div></div>';
       } else h += '<a href="#/' + m.k + '" data-k="' + m.k + '" title="' + esc(m.t) + '">' + ik(m.i) + '<span>' + esc(m.t) + '</span>' + nb + '</a>';
     });
@@ -305,7 +308,9 @@
   Shell.aktifkan = function (id, def) {
     if (!Shell.ada()) return;
     document.querySelectorAll('#nav [data-k]').forEach(function (a) { var on = a.getAttribute('data-k') === id; a.classList.toggle('on', on); if (on && a.tagName === 'A') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (SUB[id] && !Shell._buka[id]) Shell.bukaGrup(id, true);     // grup halaman yang dibuka ikut terbuka
+    /* Masuk ke halaman sebuah grup dari halaman lain → dropdown-nya dibuka, kecuali pengguna sengaja menutupnya */
+    if (SUB[id] && Shell._grupTerakhir !== id && Shell._buka[id] !== false) Shell.bukaGrup(id, true);
+    Shell._grupTerakhir = id;
     Shell.tandaiSub();
     document.getElementById('judulHp').textContent = def.judul || '';
     document.title = (def.judul ? def.judul + ' · ' : '') + 'Inventaris Rawat Inap';
@@ -375,7 +380,7 @@
       if (t.classList.contains('nav-a')) {
         var k = t.getAttribute('data-k');
         if (shell.classList.contains('ciut') && W.innerWidth >= 1024) Router.ke('#/' + k);     // menu diciutkan: langsung ke halaman
-        else Shell.bukaGrup(k, !t.parentNode.classList.contains('buka'));
+        else Shell.bukaGrup(k, !t.parentNode.classList.contains('buka'), true);
         return;
       }
       if (t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('nav-sub')) { e.preventDefault(); Router.ke(t.getAttribute('href')); return; }
@@ -399,6 +404,7 @@
         var induk = cocok(g.querySelector('.nav-a')), ada = false;
         g.querySelectorAll('.nav-sub a').forEach(function (a) { var ok = !q || induk || cocok(a); a.hidden = !ok; if (ok) ada = true; });
         g.hidden = !!q && !ada; g.classList.toggle('cari', !!q && ada);
+        g.querySelector('.nav-sub').hidden = q ? !ada : !g.classList.contains('buka');      // saat mencari, grup yang cocok ikut terbuka
       });
       document.querySelectorAll('#nav .nav-h').forEach(function (h) { h.hidden = !!q; });
     });

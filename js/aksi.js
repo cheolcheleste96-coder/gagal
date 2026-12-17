@@ -20,6 +20,16 @@
     });
   };
 
+  /* Ubah & hapus surat dan hapus barang butuh backend 1.1.0 ke atas. Backend lama menolak dengan "Aksi tidak dikenal"
+   * (dan ubah surat akan meminta berkas baru), jadi dicegah di sini dengan pesan yang menjelaskan cara memperbaikinya. */
+  var PESAN_BACKEND_LAMA = 'Backend Apps Script masih versi lama. Ganti isi 9 berkas backend versi 1.1.0, lalu Deploy → Kelola deployment → ✏ → Versi: Versi baru → Deploy.';
+  Aksi.backendBaru = function () {
+    var v = String((Sesi.boot && Sesi.boot.versi) || '0').split('.').map(Number);
+    if (v[0] > 1 || (v[0] === 1 && (v[1] || 0) >= 1)) return true;
+    UI.toast(PESAN_BACKEND_LAMA, 'er', 12000); return false;
+  };
+  Aksi.pesanGalat = function (er) { var m = (er && er.message) || 'Gagal.'; return /Aksi tidak dikenal/.test(m) ? PESAN_BACKEND_LAMA : m; };
+
   /* Cetak dokumen resmi dari templet Google Sheets → PDF (dibuka) atau XLSX (diunduh) */
   Aksi.cetak = function (jenis, p, format) {
     format = format === 'xlsx' ? 'xlsx' : 'pdf';

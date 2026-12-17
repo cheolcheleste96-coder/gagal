@@ -13,8 +13,8 @@
     render: function (ctx) {
       var s = st(); if (ctx.param && TAB.some(function (t) { return t[0] === ctx.param; })) s.tab = ctx.param;
       Shell.tandaiSub();
-      var kepala = '<div class="ph"><div><h1>Pengaturan</h1><p>Hanya Admin (PJ Alat). Rahasia seperti token WhatsApp tersimpan di Script Properties, bukan di spreadsheet.</p></div></div>' +
-        '<div class="bar"><div class="pills" role="tablist">' + TAB.map(function (t) { return '<a class="pill' + (s.tab === t[0] ? ' on' : '') + '" role="tab" aria-selected="' + (s.tab === t[0]) + '" href="#/set/' + t[0] + '" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none">' + ik(t[2]) + t[1] + '</a>'; }).join('') + '</div></div>';
+      var subJudul = (TAB.filter(function (t) { return t[0] === s.tab; })[0] || TAB[0])[1];
+      var kepala = '<div class="ph"><div><h1>Pengaturan <span class="h1-sub">/ ' + esc(subJudul) + '</span></h1><p>Hanya Admin (PJ Alat). Rahasia seperti token WhatsApp tersimpan di Script Properties, bukan di spreadsheet.</p></div></div>';
       return Promise.resolve(TABF[s.tab](ctx)).then(function (isi) { if (ctx.basi()) return; ctx.el.insertAdjacentHTML('afterbegin', kepala); return isi; });
     }
   });
