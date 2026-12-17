@@ -64,6 +64,25 @@ kbd { font: 600 11px/1 var(--font); border: 1px solid var(--ln); border-radius: 
 .nav a.on { background: var(--peach); color: var(--pri); font-weight: 600; }
 .nav a svg.ik { width: 20px; height: 20px; }
 .nav .nb { margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--erb); color: var(--er); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+/* Dropdown sub menu di menu samping */
+.nav .nav-a { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: var(--mu); font-weight: 500; font-size: 14.5px; cursor: pointer; }
+.nav .nav-a:hover { background: var(--sf3); color: var(--ink); }
+.nav .nav-a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.nav .nav-a.on { color: var(--pri); font-weight: 600; }
+.nav .nav-a svg.ik { width: 20px; height: 20px; }
+.nav .nav-a svg.chev { width: 16px; height: 16px; margin-left: auto; transition: transform .15s; }
+.nav .nav-a .nb + svg.chev { margin-left: 6px; }
+.nav-g.buka > .nav-a svg.chev, .nav-g.cari > .nav-a svg.chev { transform: rotate(180deg); }
+.nav-sub { display: none; position: relative; padding: 2px 0 6px 44px; }
+.nav-sub::before { content: ""; position: absolute; left: 21px; top: 2px; bottom: 8px; width: 1.5px; border-radius: 2px; background: var(--ln2); }
+.nav-g.buka > .nav-sub, .nav-g.cari > .nav-sub { display: grid; gap: 2px; }
+.nav .nav-sub a { padding: 8px 12px; font-size: 14px; gap: 0; }
+.nav .nav-sub a.on { background: var(--peach); color: var(--pri); font-weight: 600; }
+@media (min-width: 1024px) {
+  .app.ciut .nav-sub, .app.ciut .nav .nav-a svg.chev, .app.ciut .nav .nav-a span, .app.ciut .nav .nav-a .nb { display: none !important; }
+  .app.ciut .nav .nav-a { justify-content: center; padding: 11px; }
+  .app.ciut .nav .nav-a.on { background: var(--peach); }
+}
 .ingat { margin-top: auto; border-radius: 14px; padding: 14px; background: var(--peach); border: 1px solid var(--peach2); display: grid; gap: 8px; }
 .ingat b { display: flex; gap: 8px; align-items: center; font-size: 14px; } .ingat p { margin: 0; font-size: 13px; color: var(--mu); }
 .saya { display: flex; align-items: center; gap: 10px; padding: 10px 4px 0; border-top: 1px solid var(--ln); }
@@ -98,7 +117,8 @@ kbd { font: 600 11px/1 var(--font); border: 1px solid var(--ln); border-radius: 
 
 /* ---------- kepala halaman & tombol ---------- */
 .ph { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 18px; margin-bottom: 22px; }
-.ph h1 { font-size: 30px; line-height: 1.15; font-weight: 700; } .ph p { margin: 6px 0 0; color: var(--mu); }
+.ph h1 { font-size: 30px; line-height: 1.15; font-weight: 700; }
+.ph h1 .h1-sub { color: var(--mu); font-weight: 600; }   /* sub menu yang sedang dibuka (dipilih dari dropdown menu samping) */ .ph p { margin: 6px 0 0; color: var(--mu); }
 .aksi { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--ln2); background: var(--sf); color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; text-decoration: none; transition: background .12s, border-color .12s, filter .12s; }
 .btn:hover { background: var(--sf3); }
@@ -176,6 +196,20 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
 .t td { padding: 13px 16px; border-bottom: 1px solid var(--ln); vertical-align: middle; }
 .t tbody tr:last-child td { border-bottom: 0; } .t tbody tr.klik { cursor: pointer; } .t tbody tr:hover { background: color-mix(in srgb, var(--peach) 45%, transparent); }
 .t tr.pilih { background: var(--peach); } .t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .t .cb { width: 48px; } .t .ak { width: 60px; text-align: right; }
+/* Tombol aksi per baris (ubah · hapus · detail) */
+.t .ak.ak3 { width: 1%; white-space: nowrap; }
+.ak-btn { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.ib.kecil.hapus:hover { color: var(--er); background: var(--erb); }
+.t.rapat th, .t.rapat td { padding-left: 10px; padding-right: 10px; }
+.t.rapat .ak-btn { gap: 0; }
+@media (min-width: 721px) {
+  /* kolom tombol selalu terlihat di kanan walau tabel perlu digeser */
+  .t th.ak, .t td.ak3 { position: sticky; right: 0; z-index: 1; }
+  .t td.ak3 { background: var(--sf); box-shadow: -10px 0 10px -10px rgba(16, 16, 20, .18); }
+  .t thead th.ak { background: var(--sf2); }
+  .t tbody tr:hover td.ak3 { background: color-mix(in srgb, var(--peach) 45%, var(--sf)); }
+  .t tbody tr.pilih td.ak3 { background: var(--peach); }
+}
 .t tfoot td { font-weight: 700; background: var(--sf2); border-top: 1px solid var(--ln); }
 .t td.kosong { padding: 0; }
 .urut { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; } .urut svg.ik { color: var(--mu2); width: 14px; height: 14px; } .urut.on svg.ik { color: var(--acc); }
@@ -338,6 +372,7 @@ table.kt { border-collapse: collapse; } .kt th, .kt td { border: 1px solid #555;
   .tumpuk td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; padding: 4px 0; text-align: right; }
   .tumpuk td::before { content: attr(data-l); color: var(--mu); font-size: 13px; text-align: left; flex: none; }
   .tumpuk .brg { min-width: 0; }
+  .tumpuk tr:has(td.ak3) td.utama-sel { padding-right: 124px; }
   .tumpuk td.utama-sel { display: block; text-align: left; padding-bottom: 8px; padding-right: 40px; } .tumpuk td.utama-sel::before, .tumpuk td.kosong::before { display: none; }
   .tumpuk td.cb { display: none; } .tumpuk td.ak { position: absolute; right: 8px; top: 10px; width: auto; padding: 0; } .tumpuk td.ak::before { display: none; } .tumpuk td:empty { display: none; }
   .tumpuk tfoot { display: block; } .tumpuk tfoot tr { display: flex; flex-wrap: wrap; gap: 6px 14px; } .tumpuk tfoot td { width: auto; display: block; }
