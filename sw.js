@@ -1,23 +1,23 @@
 /* Service worker: aset statis cache-dulu + segarkan di latar; halaman jaringan-dulu dengan cadangan offline.
  * Panggilan API Google Apps Script TIDAK PERNAH di-cache di sini. Naikkan VERSI setiap rilis. */
-var VERSI = 'inv-ri-1.0.0';
-var ASET = ['./', 'index.html', 'manifest.json', 'css/style.css?v=1.0.0', 'img/ikon-192.png', 'img/ikon-512.png', 'img/apple-touch-icon.png'
-  , 'js/ikon.js?v=1.0.0'
-  , 'js/qr.js?v=1.0.0'
-  , 'js/inti.js?v=1.0.0'
-  , 'js/ui.js?v=1.0.0'
-  , 'js/aksi.js?v=1.0.0'
-  , 'js/hal-dash.js?v=1.0.0'
-  , 'js/hal-inv.js?v=1.0.0'
-  , 'js/hal-use.js?v=1.0.0'
-  , 'js/hal-pinjam.js?v=1.0.0'
-  , 'js/hal-rusak.js?v=1.0.0'
-  , 'js/hal-kal.js?v=1.0.0'
-  , 'js/hal-lap.js?v=1.0.0'
-  , 'js/hal-set.js?v=1.0.0'
-  , 'js/hal-alat.js?v=1.0.0'
-  , 'js/masuk.js?v=1.0.0'
-  , 'js/main.js?v=1.0.0'
+var VERSI = 'inv-ri-1.1.1';
+var ASET = ['./', 'index.html', 'manifest.json', 'css/style.css?v=1.1.1', 'img/ikon-192.png', 'img/ikon-512.png', 'img/apple-touch-icon.png'
+  , 'js/ikon.js?v=1.1.1'
+  , 'js/qr.js?v=1.1.1'
+  , 'js/inti.js?v=1.1.1'
+  , 'js/ui.js?v=1.1.1'
+  , 'js/aksi.js?v=1.1.1'
+  , 'js/hal-dash.js?v=1.1.1'
+  , 'js/hal-inv.js?v=1.1.1'
+  , 'js/hal-use.js?v=1.1.1'
+  , 'js/hal-pinjam.js?v=1.1.1'
+  , 'js/hal-rusak.js?v=1.1.1'
+  , 'js/hal-kal.js?v=1.1.1'
+  , 'js/hal-lap.js?v=1.1.1'
+  , 'js/hal-set.js?v=1.1.1'
+  , 'js/hal-alat.js?v=1.1.1'
+  , 'js/masuk.js?v=1.1.1'
+  , 'js/main.js?v=1.1.1'
 ];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSI).then(function (c) { return c.addAll(ASET); }).then(function () { return self.skipWaiting(); }));
